@@ -20,6 +20,8 @@
     <properties>
         <java.version>21</java.version>
         <selenium.version>4.55.0</selenium.version>
+        <openhtmltopdf.version>1.2.9</openhtmltopdf.version>
+        <jasperreports-fonts.version>7.1.1</jasperreports-fonts.version>
     </properties>
 
     <dependencies>
@@ -43,6 +45,18 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <!-- HTML -> PDF (fork đang được bảo trì của openhtmltopdf) -->
+        <dependency>
+            <groupId>io.github.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>${openhtmltopdf.version}</version>
+        </dependency>
+        <!-- Font DejaVu (có đủ dấu tiếng Việt) cho PDF, lấy từ jar thay vì commit file .ttf -->
+        <dependency>
+            <groupId>net.sf.jasperreports</groupId>
+            <artifactId>jasperreports-fonts</artifactId>
+            <version>${jasperreports-fonts.version}</version>
         </dependency>
 
         <!-- Selenium 4.x: Selenium Manager tự tải chromedriver, không cần WebDriverManager -->

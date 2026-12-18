@@ -25,4 +25,13 @@ public class ReportController {
                 .contentType(new MediaType(MediaType.TEXT_HTML, java.nio.charset.StandardCharsets.UTF_8))
                 .body(reportService.renderRunHtml(runId));
     }
+
+    /** Cùng nội dung với bản HTML, render sang PDF (A4) để tải về. */
+    @GetMapping(value = "/report.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> pdf(@PathVariable Long runId) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"autotestflow-run-" + runId + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(reportService.renderRunPdf(runId));
+    }
 }

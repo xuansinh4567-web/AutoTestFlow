@@ -34,6 +34,7 @@ public class ReportService {
     private final TestRunRepository runRepository;
     private final ScreenshotService screenshotService;
     private final TemplateEngine templateEngine;
+    private final PdfRenderer pdfRenderer;
 
     @Transactional(readOnly = true)
     public String renderRunHtml(Long runId) {
@@ -52,6 +53,12 @@ public class ReportService {
         ctx.setVariable("duration", formatDuration(run.getDurationMs()));
         ctx.setVariable("logs", run.getLogs().stream().map(this::toRow).toList());
         return templateEngine.process("report/run-report", ctx);
+    }
+
+    /** Cần @Transactional riêng: gọi this.renderRunHtml() không đi qua proxy nên không mở transaction. */
+    @Transactional(readOnly = true)
+    public byte[] renderRunPdf(Long runId) {
+        return pdfRenderer.render(renderRunHtml(runId));
     }
 
     private LogRow toRow(TestRunLog l) {

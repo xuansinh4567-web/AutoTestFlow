@@ -72,6 +72,12 @@ class TestRunExecutionIT {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(html).contains("Run #" + runId, "FAILED", "data:image/png;base64,", "Chi tiết từng step");
+
+        byte[] pdf = mvc.perform(get("/api/runs/" + runId + "/report.pdf"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        assertThat(pdf.length).isGreaterThan(10_000); // có font + ảnh nhúng
     }
 
     private JsonNode runCase(String caseJson) throws Exception {
