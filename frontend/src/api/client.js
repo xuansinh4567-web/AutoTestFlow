@@ -38,8 +38,15 @@ export const api = {
   listCaseRuns: (caseId) => request('GET', `/cases/${caseId}/runs`),
   recentRuns: (limit = 20) => request('GET', `/runs?limit=${limit}`),
   getRun: (id) => request('GET', `/runs/${id}`),
-  stats: () => request('GET', '/stats'),
+  triggerSuite: (suiteId) => request('POST', `/suites/${suiteId}/runs`),
   screenshotUrl: (runId, logId) => `${BASE}/runs/${runId}/logs/${logId}/screenshot`,
+  // Reports
+  reportHtmlUrl: (runId) => `${BASE}/runs/${runId}/report.html`,
+  reportPdfUrl: (runId) => `${BASE}/runs/${runId}/report.pdf`,
+  // Stats
+  stats: () => request('GET', '/stats'),
+  dailyStats: (days = 14) => request('GET', `/stats/daily?days=${days}`),
+  topFailing: (limit = 5) => request('GET', `/stats/top-failing?limit=${limit}`),
 }
 
 export const isActive = (status) => status === 'PENDING' || status === 'RUNNING'

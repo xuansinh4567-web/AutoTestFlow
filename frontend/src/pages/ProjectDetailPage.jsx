@@ -1,10 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client.js'
 import ErrorBox from '../components/ErrorBox.jsx'
 
 function SuiteCard({ suite, onDelete, onError }) {
+  const navigate = useNavigate()
   const [cases, setCases] = useState([])
+  const [starting, setStarting] = useState(false)
+
+  const runSuite = async () => {
+    setStarting(true)
+    try {
+      await api.triggerSuite(suite.id)
+      navigate('/') // dashboard tự refresh 2s/lần khi có run đang chạy
+    } catch (e) {
+      onError(e.message)
+      setStarting(false)
+    }
+  }
 
   useEffect(() => {
     api.listCases(suite.id).then(setCases).catch((e) => onError(e.message))
@@ -28,6 +41,9 @@ function SuiteCard({ suite, onDelete, onError }) {
           {suite.description && <p className="text-sm text-slate-500">{suite.description}</p>}
         </div>
         <div className="flex gap-2">
+          <button className="btn-secondary" onClick={runSuite} disabled={starting || !cases.length}>
+            {starting ? 'Đang xếp hàng...' : '▶ Chạy cả suite'}
+          </button>
           <Link to={`/suites/${suite.id}/cases/new`} className="btn-primary">+ Test case</Link>
           <button className="btn-danger" onClick={() => onDelete(suite)}>Xóa suite</button>
         </div>

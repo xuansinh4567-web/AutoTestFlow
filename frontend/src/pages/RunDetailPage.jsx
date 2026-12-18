@@ -34,12 +34,20 @@ export default function RunDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link to={`/cases/${run.testCaseId}`} className="text-sm text-slate-500 hover:underline">← {run.testCaseName}</Link>
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-semibold">Run #{run.id}</h1>
-          <StatusBadge status={run.status} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link to={`/cases/${run.testCaseId}`} className="text-sm text-slate-500 hover:underline">← {run.testCaseName}</Link>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold">Run #{run.id}</h1>
+            <StatusBadge status={run.status} />
+          </div>
         </div>
+        {!isActive(run.status) && (
+          <div className="flex gap-2">
+            <a className="btn-secondary" href={api.reportHtmlUrl(run.id)} target="_blank" rel="noreferrer">Báo cáo HTML</a>
+            <a className="btn-primary" href={api.reportPdfUrl(run.id)} download>Tải PDF</a>
+          </div>
+        )}
       </div>
       <ErrorBox error={error} />
 
