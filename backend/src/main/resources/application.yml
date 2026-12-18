@@ -1,0 +1,42 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: autotestflow
+  datasource:
+    url: jdbc:h2:file:./data/autotestflow;AUTO_SERVER=TRUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+
+app:
+  cors:
+    allowed-origins: http://localhost:5173
+  selenium:
+    headless: true
+    # Để trống = chạy ChromeDriver local (Selenium Manager tự tải driver).
+    # Phase 3 (Docker): http://selenium:4444/wd/hub
+    remote-url:
+    default-timeout-ms: 10000
+    page-load-timeout-ms: 30000
+    window-width: 1366
+    window-height: 768
+    screenshot-dir: ./data/screenshots
+  executor:
+    core-pool-size: 2
+    max-pool-size: 4
+    queue-capacity: 50
+
+logging:
+  level:
+    com.autotestflow: DEBUG
