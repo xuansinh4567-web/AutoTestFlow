@@ -96,7 +96,12 @@ Base: `http://localhost:8080/api`
 | GET | `/runs?limit=20` | Run gần nhất (dashboard) |
 | GET | `/runs/{id}` | Trạng thái + logs |
 | GET | `/runs/{id}/logs/{logId}/screenshot` | Ảnh PNG |
-| GET | `/stats` | Thống kê pass/fail |
+| POST | `/suites/{id}/runs` | Chạy mọi test case (có steps) trong suite → **202** + danh sách run |
+| GET | `/runs/{id}/report.html` | Báo cáo HTML tự chứa (ảnh base64) |
+| GET | `/runs/{id}/report.pdf` | Báo cáo PDF (A4) |
+| GET | `/stats` | Tổng quan: số run theo trạng thái, pass rate, `avgDurationMs` |
+| GET | `/stats/daily?days=14` | Số PASSED/FAILED/ERROR theo ngày (ngày trống = 0) |
+| GET | `/stats/top-failing?limit=5` | Test case có nhiều run FAILED/ERROR nhất |
 
 **Tạo test case**
 ```json

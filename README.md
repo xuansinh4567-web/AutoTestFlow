@@ -8,6 +8,7 @@ Selenium WebDriver (headless Chrome), xem log từng bước và screenshot tạ
 - **Backend:** Java 21, Spring Boot 3.5, Spring Data JPA, Bean Validation, Lombok, Maven
 - **Automation:** Selenium WebDriver 4 (Selenium Manager tự tải driver — không cần WebDriverManager)
 - **Database:** H2 (dev, mặc định) / MySQL (profile `mysql`)
+- **Report:** Thymeleaf (HTML) + openhtmltopdf (PDF, font DejaVu hỗ trợ tiếng Việt)
 - **Async:** `@Async` + `ThreadPoolTaskExecutor`
 - **Frontend:** React + Vite + Tailwind CSS
 
@@ -18,6 +19,12 @@ Selenium WebDriver (headless Chrome), xem log từng bước và screenshot tạ
 - Chạy test async (API trả `202` ngay), trạng thái `PENDING → RUNNING → PASSED/FAILED/ERROR`
 - Log từng bước + screenshot tự động tại bước lỗi
 - Dashboard thống kê Pass/Fail
+
+## Tính năng (Phase 2 – Report & Dashboard)
+
+- Báo cáo mỗi run dạng **HTML tự chứa** (ảnh nhúng base64) và **PDF** A4
+- Chạy **cả test suite** bằng một request (các run chia nhau thread pool)
+- Dashboard: biểu đồ Pass/Fail/Error theo ngày (7/14/30 ngày), test case hay fail, thời gian chạy trung bình
 
 ## Chạy local
 
@@ -39,6 +46,13 @@ Dùng MySQL thay H2: tạo DB `autotestflow` rồi chạy
 
 H2 console: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./data/autotestflow`, user `sa`).
 
+## Test
+
+```bash
+cd backend
+mvn test   # gồm test end-to-end chạy Chrome headless thật
+```
+
 ## Tài liệu
 
 - [Thiết kế hệ thống, schema, API, lộ trình](docs/DESIGN.md)
@@ -47,6 +61,6 @@ H2 console: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./data/auto
 ## Lộ trình
 
 - [x] Phase 1 — MVP: CRUD + Selenium async runner + log/screenshot
-- [ ] Phase 2 — Report HTML/PDF, dashboard nâng cao
+- [x] Phase 2 — Report HTML/PDF, chạy cả suite, dashboard nâng cao
 - [ ] Phase 3 — Docker Compose (backend + MySQL + selenium/standalone-chrome)
 - [ ] Phase 4 — AI (Gemini) sinh test steps từ mô tả tiếng Việt/Anh
