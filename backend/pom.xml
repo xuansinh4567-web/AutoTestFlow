@@ -39,6 +39,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Template cho báo cáo HTML (cũng là đầu vào để render PDF) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
 
         <!-- Selenium 4.x: Selenium Manager tự tải chromedriver, không cần WebDriverManager -->
         <dependency>

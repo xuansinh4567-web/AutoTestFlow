@@ -64,8 +64,14 @@ class TestRunExecutionIT {
         assertThat(failedLog.get("status").asText()).isEqualTo("FAILED");
         assertThat(failedLog.get("hasScreenshot").asBoolean()).isTrue();
 
-        mvc.perform(get("/api/runs/" + run.get("id").asLong() + "/logs/" + failedLog.get("id").asLong() + "/screenshot"))
+        long runId = run.get("id").asLong();
+        mvc.perform(get("/api/runs/" + runId + "/logs/" + failedLog.get("id").asLong() + "/screenshot"))
                 .andExpect(status().isOk());
+
+        String html = mvc.perform(get("/api/runs/" + runId + "/report.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(html).contains("Run #" + runId, "FAILED", "data:image/png;base64,", "Chi tiết từng step");
     }
 
     private JsonNode runCase(String caseJson) throws Exception {
