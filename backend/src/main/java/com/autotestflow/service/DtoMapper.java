@@ -34,6 +34,20 @@ public final class DtoMapper {
                 s.getLocatorValue(), s.getInputValue(), s.getExpectedValue(), s.getTimeoutMs());
     }
 
+    public static TestRunResponse toResponse(TestRun r, boolean withLogs) {
+        List<TestRunLogResponse> logs = withLogs
+                ? r.getLogs().stream().map(DtoMapper::toResponse).toList()
+                : List.of();
+        return new TestRunResponse(r.getId(), r.getTestCase().getId(), r.getTestCase().getName(), r.getStatus(),
+                r.getStartedAt(), r.getFinishedAt(), r.getDurationMs(), r.getTotalSteps(), r.getPassedSteps(),
+                r.getErrorMessage(), r.getCreatedAt(), logs);
+    }
+
+    public static TestRunLogResponse toResponse(TestRunLog l) {
+        return new TestRunLogResponse(l.getId(), l.getStepOrder(), l.getAction(), l.getStatus(), l.getMessage(),
+                l.getDurationMs(), l.getScreenshotPath() != null, l.getCreatedAt());
+    }
+
     public static TestStep toEntity(TestStepRequest r) {
         return TestStep.builder()
                 .action(r.action())

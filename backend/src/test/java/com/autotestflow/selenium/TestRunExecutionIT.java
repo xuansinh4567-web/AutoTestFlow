@@ -1,0 +1,99 @@
+package com.autotestflow.selenium;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * End-to-end: API -> @Async executor -> headless Chrome thật.
+ * Dùng trang data: URL nên không cần mạng. Cần Google Chrome đã cài trên máy.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class TestRunExecutionIT {
+
+    private static final String PAGE = "data:text/html;charset=utf-8," + URLEncoder.encode("""
+            <html><head><title>Login Demo</title></head><body>
+            <input id="user"><button id="btn" onclick="document.getElementById('msg').innerText='Welcome '+document.getElementById('user').value">Go</button>
+            <p id="msg"></p></body></html>""", StandardCharsets.UTF_8).replace("+", "%20");
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
+
+    @Test
+    void passingRun() throws Exception {
+        JsonNode run = runCase("""
+                {"name":"pass","steps":[
+                  {"action":"NAVIGATE","inputValue":"%s"},
+                  {"action":"ASSERT_TITLE","expectedValue":"Login Demo"},
+                  {"action":"TYPE","locatorType":"ID","locatorValue":"user","inputValue":"Sinh"},
+                  {"action":"CLICK","locatorType":"CSS","locatorValue":"#btn"},
+                  {"action":"ASSERT_TEXT","locatorType":"ID","locatorValue":"msg","expectedValue":"Welcome Sinh"}
+                ]}""".formatted(PAGE));
+
+        assertThat(run.get("status").asText()).isEqualTo("PASSED");
+        assertThat(run.get("passedSteps").asInt()).isEqualTo(5);
+        assertThat(run.get("logs")).hasSize(5);
+    }
+
+    @Test
+    void failingRunCapturesScreenshot() throws Exception {
+        JsonNode run = runCase("""
+                {"name":"fail","steps":[
+                  {"action":"NAVIGATE","inputValue":"%s"},
+                  {"action":"ASSERT_TEXT","locatorType":"ID","locatorValue":"msg","expectedValue":"Nope","timeoutMs":500}
+                ]}""".formatted(PAGE));
+
+        assertThat(run.get("status").asText()).isEqualTo("FAILED");
+        JsonNode failedLog = run.get("logs").get(1);
+        assertThat(failedLog.get("status").asText()).isEqualTo("FAILED");
+        assertThat(failedLog.get("hasScreenshot").asBoolean()).isTrue();
+
+        mvc.perform(get("/api/runs/" + run.get("id").asLong() + "/logs/" + failedLog.get("id").asLong() + "/screenshot"))
+                .andExpect(status().isOk());
+    }
+
+    private JsonNode runCase(String caseJson) throws Exception {
+        long projectId = idOf(post("/api/projects"), "{\"name\":\"IT-" + System.nanoTime() + "\"}");
+        long suiteId = idOf(post("/api/projects/" + projectId + "/suites"), "{\"name\":\"S\"}");
+        long caseId = idOf(post("/api/suites/" + suiteId + "/cases"), caseJson);
+
+        String created = mvc.perform(post("/api/cases/" + caseId + "/runs"))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        long runId = mapper.readTree(created).get("id").asLong();
+
+        long deadline = System.currentTimeMillis() + 90_000;
+        while (System.currentTimeMillis() < deadline) {
+            JsonNode run = mapper.readTree(mvc.perform(get("/api/runs/" + runId))
+                    .andReturn().getResponse().getContentAsString());
+            String st = run.get("status").asText();
+            if (!st.equals("PENDING") && !st.equals("RUNNING")) return run;
+            Thread.sleep(500);
+        }
+        throw new AssertionError("Run " + runId + " did not finish in time");
+    }
+
+    private long idOf(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req, String body)
+            throws Exception {
+        String json = mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return mapper.readTree(json).get("id").asLong();
+    }
+}
