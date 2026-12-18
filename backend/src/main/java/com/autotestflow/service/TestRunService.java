@@ -1,6 +1,5 @@
 package com.autotestflow.service;
 
-import com.autotestflow.dto.response.StatsResponse;
 import com.autotestflow.dto.response.TestRunResponse;
 import com.autotestflow.entity.TestCase;
 import com.autotestflow.entity.TestRun;
@@ -79,18 +78,6 @@ public class TestRunService {
         Path path = screenshotService.resolve(log.getScreenshotPath());
         if (!Files.exists(path)) throw new ResourceNotFoundException("Screenshot file of log", logId);
         return path;
-    }
-
-    @Transactional(readOnly = true)
-    public StatsResponse stats() {
-        long passed = runRepository.countByStatus(RunStatus.PASSED);
-        long failed = runRepository.countByStatus(RunStatus.FAILED);
-        long error = runRepository.countByStatus(RunStatus.ERROR);
-        long running = runRepository.countByStatus(RunStatus.RUNNING);
-        long pending = runRepository.countByStatus(RunStatus.PENDING);
-        long finished = passed + failed + error;
-        double passRate = finished == 0 ? 0 : Math.round(passed * 1000.0 / finished) / 10.0;
-        return new StatsResponse(finished + running + pending, passed, failed, error, running, pending, passRate);
     }
 
     @Transactional

@@ -1,6 +1,5 @@
 package com.autotestflow.controller;
 
-import com.autotestflow.dto.response.StatsResponse;
 import com.autotestflow.dto.response.TestRunResponse;
 import com.autotestflow.service.TestRunService;
 import lombok.RequiredArgsConstructor;
@@ -53,10 +52,5 @@ public class TestRunController {
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
                 .body(new FileSystemResource(runService.screenshotPath(runId, logId)));
-    }
-
-    @GetMapping("/stats")
-    public StatsResponse stats() {
-        return runService.stats();
     }
 }
