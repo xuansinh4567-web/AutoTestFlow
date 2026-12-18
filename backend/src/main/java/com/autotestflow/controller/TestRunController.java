@@ -26,6 +26,13 @@ public class TestRunController {
         return runService.trigger(caseId);
     }
 
+    /** Chạy toàn bộ test case trong suite (mỗi case một run, xếp hàng vào thread pool). */
+    @PostMapping("/suites/{suiteId}/runs")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public List<TestRunResponse> triggerSuite(@PathVariable Long suiteId) {
+        return runService.triggerSuite(suiteId);
+    }
+
     @GetMapping("/cases/{caseId}/runs")
     public List<TestRunResponse> byCase(@PathVariable Long caseId) {
         return runService.findByCase(caseId);

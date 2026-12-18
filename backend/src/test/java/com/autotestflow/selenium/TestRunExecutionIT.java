@@ -80,6 +80,24 @@ class TestRunExecutionIT {
         assertThat(pdf.length).isGreaterThan(10_000); // có font + ảnh nhúng
     }
 
+    @Test
+    void runWholeSuite() throws Exception {
+        long projectId = idOf(post("/api/projects"), "{\"name\":\"Suite-" + System.nanoTime() + "\"}");
+        long suiteId = idOf(post("/api/projects/" + projectId + "/suites"), "{\"name\":\"S\"}");
+        String step = "{\"action\":\"NAVIGATE\",\"inputValue\":\"%s\"}".formatted(PAGE);
+        idOf(post("/api/suites/" + suiteId + "/cases"), "{\"name\":\"a\",\"steps\":[" + step + "]}");
+        idOf(post("/api/suites/" + suiteId + "/cases"), "{\"name\":\"b\",\"steps\":[" + step + "]}");
+        idOf(post("/api/suites/" + suiteId + "/cases"), "{\"name\":\"empty\",\"steps\":[]}");
+
+        JsonNode runs = mapper.readTree(mvc.perform(post("/api/suites/" + suiteId + "/runs"))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(runs).hasSize(2); // case không có step bị bỏ qua
+        for (JsonNode r : runs) {
+            assertThat(waitFinished(r.get("id").asLong()).get("status").asText()).isEqualTo("PASSED");
+        }
+    }
+
     private JsonNode runCase(String caseJson) throws Exception {
         long projectId = idOf(post("/api/projects"), "{\"name\":\"IT-" + System.nanoTime() + "\"}");
         long suiteId = idOf(post("/api/projects/" + projectId + "/suites"), "{\"name\":\"S\"}");
@@ -88,8 +106,10 @@ class TestRunExecutionIT {
         String created = mvc.perform(post("/api/cases/" + caseId + "/runs"))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();
-        long runId = mapper.readTree(created).get("id").asLong();
+        return waitFinished(mapper.readTree(created).get("id").asLong());
+    }
 
+    private JsonNode waitFinished(long runId) throws Exception {
         long deadline = System.currentTimeMillis() + 90_000;
         while (System.currentTimeMillis() < deadline) {
             JsonNode run = mapper.readTree(mvc.perform(get("/api/runs/" + runId))

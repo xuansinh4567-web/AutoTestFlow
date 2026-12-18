@@ -10,6 +10,7 @@ import com.autotestflow.exception.ResourceNotFoundException;
 import com.autotestflow.repository.TestCaseRepository;
 import com.autotestflow.repository.TestRunLogRepository;
 import com.autotestflow.repository.TestRunRepository;
+import com.autotestflow.repository.TestSuiteRepository;
 import com.autotestflow.selenium.ScreenshotService;
 import com.autotestflow.selenium.TestRunExecutor;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class TestRunService {
     private final TestRunRepository runRepository;
     private final TestRunLogRepository logRepository;
     private final TestCaseRepository caseRepository;
+    private final TestSuiteRepository suiteRepository;
     private final TestRunExecutor executor;
     private final ScreenshotService screenshotService;
 
@@ -48,6 +50,19 @@ public class TestRunService {
                 .build());
         executor.execute(run.getId());
         return DtoMapper.toResponse(run, false);
+    }
+
+    /**
+     * Chạy mọi test case (có steps) trong suite. Các run được xếp vào thread pool,
+     * chạy song song tối đa bằng core-pool-size, phần còn lại chờ ở trạng thái PENDING.
+     */
+    public List<TestRunResponse> triggerSuite(Long suiteId) {
+        if (!suiteRepository.existsById(suiteId)) throw new ResourceNotFoundException("TestSuite", suiteId);
+        List<Long> caseIds = caseRepository.findIdsWithStepsBySuiteId(suiteId);
+        if (caseIds.isEmpty()) {
+            throw new BadRequestException("TestSuite " + suiteId + " has no test case with steps");
+        }
+        return caseIds.stream().map(this::trigger).toList();
     }
 
     @Transactional(readOnly = true)
