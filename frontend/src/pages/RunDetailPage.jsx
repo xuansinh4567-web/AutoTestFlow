@@ -35,8 +35,8 @@ export default function RunDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Link to={`/cases/${run.testCaseId}`} className="text-sm text-slate-500 hover:underline">← {run.testCaseName}</Link>
+        <div className="min-w-0">
+          <Link to={`/cases/${run.testCaseId}`} className="text-sm text-slate-500 wrap-anywhere hover:underline">← {run.testCaseName}</Link>
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-semibold">Run #{run.id}</h1>
             <StatusBadge status={run.status} />

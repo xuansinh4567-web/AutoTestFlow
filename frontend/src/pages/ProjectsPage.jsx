@@ -53,7 +53,7 @@ export default function ProjectsPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {projects.map((p) => (
           <div key={p.id} className="card flex flex-col gap-1">
-            <Link to={`/projects/${p.id}`} className="font-semibold text-indigo-700 hover:underline">{p.name}</Link>
+            <Link to={`/projects/${p.id}`} className="font-semibold text-indigo-700 wrap-anywhere hover:underline">{p.name}</Link>
             {p.baseUrl && <span className="truncate text-xs text-slate-500">{p.baseUrl}</span>}
             {p.description && <p className="text-sm text-slate-600">{p.description}</p>}
             <div className="mt-2 flex items-center justify-between text-xs text-slate-500">

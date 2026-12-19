@@ -112,9 +112,9 @@ export default function TestCasePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <button onClick={() => navigate(-1)} className="text-sm text-slate-500 hover:underline">← Quay lại</button>
-          <h1 className="text-xl font-semibold">{isNew ? 'Test case mới' : form.name || '...'}</h1>
+          <h1 className="text-xl font-semibold wrap-anywhere">{isNew ? 'Test case mới' : form.name || '...'}</h1>
         </div>
         <div className="flex gap-2">
           {isNew && <button className="btn-secondary" onClick={() => setSteps(SAMPLE_STEPS)}>Dùng mẫu Login</button>}

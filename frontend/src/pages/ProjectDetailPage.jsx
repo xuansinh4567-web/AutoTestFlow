@@ -35,12 +35,12 @@ function SuiteCard({ suite, onDelete, onError }) {
 
   return (
     <div className="card">
-      <div className="mb-2 flex items-center justify-between">
-        <div>
-          <h3 className="font-semibold">{suite.name}</h3>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="font-semibold wrap-anywhere">{suite.name}</h3>
           {suite.description && <p className="text-sm text-slate-500">{suite.description}</p>}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={runSuite} disabled={starting || !cases.length}>
             {starting ? 'Đang xếp hàng...' : '▶ Chạy cả suite'}
           </button>
@@ -50,8 +50,8 @@ function SuiteCard({ suite, onDelete, onError }) {
       </div>
       <ul className="divide-y divide-slate-100">
         {cases.map((c) => (
-          <li key={c.id} className="flex items-center justify-between py-2">
-            <Link to={`/cases/${c.id}`} className="text-sm text-indigo-700 hover:underline">{c.name}</Link>
+          <li key={c.id} className="flex items-center justify-between gap-2 py-2">
+            <Link to={`/cases/${c.id}`} className="min-w-0 text-sm text-indigo-700 wrap-anywhere hover:underline">{c.name}</Link>
             <button className="btn-danger px-2 py-0.5 text-xs" onClick={() => removeCase(c)}>Xóa</button>
           </li>
         ))}
@@ -99,7 +99,7 @@ export default function ProjectDetailPage() {
     <div className="space-y-6">
       <div>
         <Link to="/projects" className="text-sm text-slate-500 hover:underline">← Projects</Link>
-        <h1 className="text-xl font-semibold">{project?.name ?? '...'}</h1>
+        <h1 className="text-xl font-semibold wrap-anywhere">{project?.name ?? '...'}</h1>
         {project?.baseUrl && <p className="text-sm text-slate-500">{project.baseUrl}</p>}
       </div>
       <ErrorBox error={error} />
