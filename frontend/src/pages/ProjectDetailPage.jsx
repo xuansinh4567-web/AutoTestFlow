@@ -3,10 +3,17 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client.js'
 import ErrorBox from '../components/ErrorBox.jsx'
 
-function SuiteCard({ suite, onDelete, onError }) {
+// Esc trong form sửa = Hủy
+const escapeTo = (cancel) => (e) => {
+  if (e.key === 'Escape') cancel()
+}
+
+function SuiteCard({ suite, onDelete, onUpdated, onError }) {
   const navigate = useNavigate()
   const [cases, setCases] = useState([])
   const [starting, setStarting] = useState(false)
+  const [edit, setEdit] = useState(null) // null = đang xem; object = đang sửa
+  const [saving, setSaving] = useState(false)
 
   const runSuite = async () => {
     setStarting(true)
@@ -33,21 +40,48 @@ function SuiteCard({ suite, onDelete, onError }) {
     }
   }
 
+  const saveEdit = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      onUpdated(await api.updateSuite(suite.id, edit))
+      setEdit(null)
+      onError(null)
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <div className="card">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="font-semibold wrap-anywhere">{suite.name}</h3>
-          {suite.description && <p className="text-sm text-slate-500">{suite.description}</p>}
+      {edit ? (
+        <form onSubmit={saveEdit} onKeyDown={escapeTo(() => setEdit(null))} className="mb-2 flex flex-wrap items-center gap-2">
+          <input className="input min-w-40 flex-1" aria-label="Tên suite" placeholder="Tên suite *" required autoFocus
+            value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+          <input className="input min-w-40 flex-[2]" aria-label="Mô tả suite" placeholder="Mô tả"
+            value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
+          <button className="btn-primary" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu'}</button>
+          <button type="button" className="btn-secondary" onClick={() => setEdit(null)}>Hủy</button>
+        </form>
+      ) : (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="font-semibold wrap-anywhere">{suite.name}</h3>
+            {suite.description && <p className="text-sm text-slate-500">{suite.description}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-secondary" onClick={runSuite} disabled={starting || !cases.length}>
+              {starting ? 'Đang xếp hàng...' : '▶ Chạy cả suite'}
+            </button>
+            <Link to={`/suites/${suite.id}/cases/new`} className="btn-primary">+ Test case</Link>
+            <button className="btn-secondary"
+              onClick={() => setEdit({ name: suite.name, description: suite.description ?? '' })}>Sửa</button>
+            <button className="btn-danger" onClick={() => onDelete(suite)}>Xóa suite</button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-secondary" onClick={runSuite} disabled={starting || !cases.length}>
-            {starting ? 'Đang xếp hàng...' : '▶ Chạy cả suite'}
-          </button>
-          <Link to={`/suites/${suite.id}/cases/new`} className="btn-primary">+ Test case</Link>
-          <button className="btn-danger" onClick={() => onDelete(suite)}>Xóa suite</button>
-        </div>
-      </div>
+      )}
       <ul className="divide-y divide-slate-100">
         {cases.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-2 py-2">
@@ -57,6 +91,69 @@ function SuiteCard({ suite, onDelete, onError }) {
         ))}
         {!cases.length && <li className="py-2 text-sm text-slate-500">Chưa có test case.</li>}
       </ul>
+    </div>
+  )
+}
+
+function ProjectHeader({ project, onUpdated, onError }) {
+  const [edit, setEdit] = useState(null)
+  const [saving, setSaving] = useState(false)
+
+  const save = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      onUpdated(await api.updateProject(project.id, edit))
+      setEdit(null)
+      onError(null)
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const back = <Link to="/projects" className="text-sm text-slate-500 hover:underline">← Projects</Link>
+
+  if (edit) {
+    return (
+      <div className="space-y-2">
+        {back}
+        <form onSubmit={save} onKeyDown={escapeTo(() => setEdit(null))} className="card grid gap-3 md:grid-cols-2">
+          <label className="text-sm">Tên project *
+            <input className="input mt-1" required autoFocus value={edit.name}
+              onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+          </label>
+          <label className="text-sm">Base URL
+            <input className="input mt-1" placeholder="vd. https://shop.vn" value={edit.baseUrl}
+              onChange={(e) => setEdit({ ...edit, baseUrl: e.target.value })} />
+          </label>
+          <label className="text-sm md:col-span-2">Mô tả
+            <input className="input mt-1" value={edit.description}
+              onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
+          </label>
+          <div className="flex gap-2 md:col-span-2">
+            <button className="btn-primary" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu'}</button>
+            <button type="button" className="btn-secondary" onClick={() => setEdit(null)}>Hủy</button>
+          </div>
+        </form>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="min-w-0">
+        {back}
+        <h1 className="text-xl font-semibold wrap-anywhere">{project?.name ?? '...'}</h1>
+        {project?.baseUrl && <p className="text-sm text-slate-500 wrap-anywhere">{project.baseUrl}</p>}
+        {project?.description && <p className="text-sm text-slate-600">{project.description}</p>}
+      </div>
+      {project && (
+        <button className="btn-secondary" onClick={() => setEdit({
+          name: project.name, baseUrl: project.baseUrl ?? '', description: project.description ?? '',
+        })}>Sửa project</button>
+      )}
     </div>
   )
 }
@@ -95,13 +192,11 @@ export default function ProjectDetailPage() {
     }
   }
 
+  const replaceSuite = (updated) => setSuites((list) => list.map((s) => (s.id === updated.id ? updated : s)))
+
   return (
     <div className="space-y-6">
-      <div>
-        <Link to="/projects" className="text-sm text-slate-500 hover:underline">← Projects</Link>
-        <h1 className="text-xl font-semibold wrap-anywhere">{project?.name ?? '...'}</h1>
-        {project?.baseUrl && <p className="text-sm text-slate-500">{project.baseUrl}</p>}
-      </div>
+      <ProjectHeader project={project} onUpdated={setProject} onError={setError} />
       <ErrorBox error={error} />
       <form onSubmit={submit} className="card grid gap-3 md:grid-cols-[1fr_2fr_auto]">
         <input className="input" placeholder="Tên suite *" value={form.name} required
@@ -112,7 +207,7 @@ export default function ProjectDetailPage() {
       </form>
       <div className="space-y-4">
         {suites.map((s) => (
-          <SuiteCard key={s.id} suite={s} onDelete={removeSuite} onError={setError} />
+          <SuiteCard key={s.id} suite={s} onDelete={removeSuite} onUpdated={replaceSuite} onError={setError} />
         ))}
         {!suites.length && <p className="text-sm text-slate-500">Chưa có suite nào.</p>}
       </div>

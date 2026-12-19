@@ -72,6 +72,34 @@ class CrudApiTest {
     }
 
     @Test
+    void projectAndSuiteCanBeEdited() throws Exception {
+        long projectId = createAndGetId("/api/projects", """
+                {"name":"Shop typo"}""");
+        createAndGetId("/api/projects", """
+                {"name":"Shop other"}""");
+        long suiteId = createAndGetId("/api/projects/" + projectId + "/suites", """
+                {"name":"Dang nhap"}""");
+
+        mvc.perform(put("/api/projects/" + projectId).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name":"Shop","baseUrl":"https://shop.example","description":"Web bán hàng"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Shop"))
+                .andExpect(jsonPath("$.baseUrl").value("https://shop.example"))
+                .andExpect(jsonPath("$.suiteCount").value(1));
+
+        mvc.perform(put("/api/projects/" + projectId).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name":"shop OTHER"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Project name 'shop OTHER' already exists"));
+
+        mvc.perform(put("/api/suites/" + suiteId).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name":"Đăng nhập","description":"Các luồng login"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Đăng nhập"))
+                .andExpect(jsonPath("$.projectId").value(projectId));
+    }
+
+    @Test
     void blankNameFailsValidation() throws Exception {
         mvc.perform(post("/api/projects").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\"}"))
                 .andExpect(status().isBadRequest())

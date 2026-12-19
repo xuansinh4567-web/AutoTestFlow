@@ -22,11 +22,13 @@ export const api = {
   listProjects: () => request('GET', '/projects'),
   getProject: (id) => request('GET', `/projects/${id}`),
   createProject: (body) => request('POST', '/projects', body),
+  updateProject: (id, body) => request('PUT', `/projects/${id}`, body),
   deleteProject: (id) => request('DELETE', `/projects/${id}`),
   // Suites
   listSuites: (projectId) => request('GET', `/projects/${projectId}/suites`),
   getSuite: (id) => request('GET', `/suites/${id}`),
   createSuite: (projectId, body) => request('POST', `/projects/${projectId}/suites`, body),
+  updateSuite: (id, body) => request('PUT', `/suites/${id}`, body),
   deleteSuite: (id) => request('DELETE', `/suites/${id}`),
   // Test cases
   listCases: (suiteId) => request('GET', `/suites/${suiteId}/cases`),
