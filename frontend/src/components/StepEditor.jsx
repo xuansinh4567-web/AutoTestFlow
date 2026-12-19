@@ -2,16 +2,18 @@ export const ACTIONS = ['NAVIGATE', 'CLICK', 'TYPE', 'CLEAR', 'ASSERT_TEXT', 'AS
 export const LOCATORS = ['CSS', 'XPATH', 'ID', 'NAME', 'LINK_TEXT']
 
 // Trường nào được dùng cho từng action — ẩn ô không cần để form gọn.
+// timeout: action có chờ phần tử/điều kiện → cho đặt thời gian chờ riêng (để trống = mặc định của server).
+const OPTIONAL_TIMEOUT = 'Timeout (ms)'
 const FIELDS = {
   NAVIGATE: { input: 'URL' },
-  CLICK: { locator: true },
-  TYPE: { locator: true, input: 'Giá trị nhập' },
-  CLEAR: { locator: true },
-  ASSERT_TEXT: { locator: true, expected: 'Text mong đợi' },
-  ASSERT_TITLE: { expected: 'Title chứa' },
-  ASSERT_VISIBLE: { locator: true },
-  ASSERT_URL: { expected: 'URL chứa' },
-  WAIT: { locator: true, timeout: true },
+  CLICK: { locator: true, timeout: OPTIONAL_TIMEOUT },
+  TYPE: { locator: true, input: 'Giá trị nhập', timeout: OPTIONAL_TIMEOUT },
+  CLEAR: { locator: true, timeout: OPTIONAL_TIMEOUT },
+  ASSERT_TEXT: { locator: true, expected: 'Text mong đợi', timeout: OPTIONAL_TIMEOUT },
+  ASSERT_TITLE: { expected: 'Title chứa', timeout: OPTIONAL_TIMEOUT },
+  ASSERT_VISIBLE: { locator: true, timeout: OPTIONAL_TIMEOUT },
+  ASSERT_URL: { expected: 'URL chứa', timeout: OPTIONAL_TIMEOUT },
+  WAIT: { locator: true, timeout: 'Chờ (ms)' },
   SCREENSHOT: {},
 }
 
@@ -60,8 +62,9 @@ export default function StepEditor({ steps, onChange }) {
                 onChange={(e) => update(i, { expectedValue: e.target.value })} />
             )}
             {f.timeout && (
-              <input className="input w-28" type="number" min="0" placeholder="ms" value={s.timeoutMs ?? ''}
-                onChange={(e) => update(i, { timeoutMs: e.target.value })} />
+              <input className="input w-32" type="number" min="0" max="120000" placeholder={f.timeout}
+                title={s.action === 'WAIT' ? 'Thời gian chờ (ms)' : 'Thời gian chờ tối đa (ms); để trống = mặc định'}
+                value={s.timeoutMs ?? ''} onChange={(e) => update(i, { timeoutMs: e.target.value })} />
             )}
             <div className="ml-auto flex gap-1">
               <button type="button" className="btn-secondary px-2" onClick={() => move(i, -1)} title="Lên">↑</button>
@@ -89,7 +92,7 @@ export function toPayload(steps) {
       locatorValue: hasLocator ? s.locatorValue.trim() : null,
       inputValue: f.input ? s.inputValue : null,
       expectedValue: f.expected ? s.expectedValue : null,
-      timeoutMs: s.timeoutMs === '' || s.timeoutMs == null ? null : Number(s.timeoutMs),
+      timeoutMs: !f.timeout || s.timeoutMs === '' || s.timeoutMs == null ? null : Number(s.timeoutMs),
     }
   })
 }
