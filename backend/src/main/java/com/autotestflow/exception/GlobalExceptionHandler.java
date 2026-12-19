@@ -32,6 +32,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Malformed JSON request", null);
     }
 
+    @ExceptionHandler(com.autotestflow.ai.AiException.class)
+    public ResponseEntity<ErrorResponse> ai(com.autotestflow.ai.AiException ex) {
+        return build(ex.getStatus(), ex.getMessage(), null);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> validation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new LinkedHashMap<>();
