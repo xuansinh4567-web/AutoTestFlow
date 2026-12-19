@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
 import { api, isActive } from '../api/client.js'
 import StepEditor, { emptyStep, toPayload } from '../components/StepEditor.jsx'
 import RunsTable from '../components/RunsTable.jsx'
 import ErrorBox from '../components/ErrorBox.jsx'
 import AiGeneratePanel from '../components/AiGeneratePanel.jsx'
+import Modal from '../components/Modal.jsx'
 
 const SAMPLE_STEPS = [
   { ...emptyStep(), action: 'NAVIGATE', inputValue: 'https://the-internet.herokuapp.com/login' },
@@ -27,6 +28,28 @@ export default function TestCasePage() {
   // Case có sẵn: chỉ hiện form sau khi tải xong, để không bấm Lưu đè lên case bằng form rỗng
   const [loaded, setLoaded] = useState(isNew)
   const [loadError, setLoadError] = useState(null)
+  // Suite chứa case: để nút quay lại về đúng project, không phụ thuộc lịch sử trình duyệt
+  const [suite, setSuite] = useState(null)
+
+  // Thay đổi chưa lưu = nội dung form khác bản đã lưu gần nhất.
+  // Đọc qua ref vì blocker được gọi lúc điều hướng, có thể ngay sau save() (trước khi render lại).
+  const current = JSON.stringify({ form, steps })
+  const latest = useRef(current)
+  latest.current = current
+  const saved = useRef(isNew ? current : null)
+  const isDirty = () => saved.current !== null && saved.current !== latest.current
+  const dirty = isDirty()
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    isDirty() && currentLocation.pathname !== nextLocation.pathname)
+
+  // Đóng tab / reload / gõ URL khác: trình duyệt tự hỏi
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   useEffect(() => {
     if (isNew) return
@@ -34,19 +57,27 @@ export default function TestCasePage() {
     setLoadError(null)
     api.getCase(caseId)
       .then((c) => {
+        const f = { name: c.name, description: c.description ?? '', startUrl: c.startUrl ?? '' }
+        const s = c.steps.map((st) => ({
+          ...emptyStep(), ...st,
+          locatorType: st.locatorType ?? 'CSS',
+          locatorValue: st.locatorValue ?? '',
+          inputValue: st.inputValue ?? '',
+          expectedValue: st.expectedValue ?? '',
+          timeoutMs: st.timeoutMs ?? '',
+        }))
+        saved.current = JSON.stringify({ form: f, steps: s })
         setLoaded(true)
-        setForm({ name: c.name, description: c.description ?? '', startUrl: c.startUrl ?? '' })
-        setSteps(c.steps.map((s) => ({
-          ...emptyStep(), ...s,
-          locatorType: s.locatorType ?? 'CSS',
-          locatorValue: s.locatorValue ?? '',
-          inputValue: s.inputValue ?? '',
-          expectedValue: s.expectedValue ?? '',
-          timeoutMs: s.timeoutMs ?? '',
-        })))
+        setForm(f)
+        setSteps(s)
+        api.getSuite(c.suiteId).then(setSuite).catch(() => {})
       })
       .catch((e) => setLoadError(e.message))
   }, [caseId])
+
+  useEffect(() => {
+    if (isNew) api.getSuite(suiteId).then(setSuite).catch(() => {})
+  }, [suiteId])
 
   // Lịch sử run: poll khi còn run PENDING/RUNNING
   useEffect(() => {
@@ -69,13 +100,16 @@ export default function TestCasePage() {
   const save = async () => {
     setSaving(true)
     setNotice(null)
+    const snapshot = JSON.stringify({ form, steps })
     try {
       const body = { ...form, steps: toPayload(steps) }
       if (isNew) {
         const created = await api.createCase(suiteId, body)
+        saved.current = snapshot
         navigate(`/cases/${created.id}`, { replace: true })
       } else {
         await api.updateCase(caseId, body)
+        saved.current = snapshot
         setNotice('Đã lưu.')
       }
       setError(null)
@@ -128,8 +162,13 @@ export default function TestCasePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <button onClick={() => navigate(-1)} className="text-sm text-slate-500 hover:underline">← Quay lại</button>
-          <h1 className="text-xl font-semibold wrap-anywhere">{isNew ? 'Test case mới' : form.name || '...'}</h1>
+          {suite
+            ? <Link to={`/projects/${suite.projectId}`} className="text-sm text-slate-500 wrap-anywhere hover:underline">← Suite {suite.name}</Link>
+            : <Link to="/projects" className="text-sm text-slate-500 hover:underline">← Projects</Link>}
+          <h1 className="text-xl font-semibold wrap-anywhere">
+            {isNew ? 'Test case mới' : form.name || '...'}
+            {dirty && <span className="ml-2 align-middle text-xs font-normal text-amber-600">● Chưa lưu</span>}
+          </h1>
         </div>
         <div className="flex gap-2">
           {isNew && <button className="btn-secondary" onClick={() => setSteps(SAMPLE_STEPS)}>Dùng mẫu Login</button>}
@@ -165,6 +204,18 @@ export default function TestCasePage() {
           <h2 className="mb-3 font-semibold">Lịch sử chạy</h2>
           <RunsTable runs={runs} showCase={false} />
         </div>
+      )}
+
+      {blocker.state === 'blocked' && (
+        <Modal label="Rời trang khi chưa lưu?" onClose={() => blocker.reset()}
+          className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+          <h2 className="font-semibold">Rời trang khi chưa lưu?</h2>
+          <p className="mt-2 text-sm text-slate-600">Những thay đổi trong test case này sẽ bị mất.</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button className="btn-secondary" data-autofocus onClick={() => blocker.reset()}>Ở lại</button>
+            <button className="btn-danger" onClick={() => blocker.proceed()}>Rời trang, bỏ thay đổi</button>
+          </div>
+        </Modal>
       )}
     </div>
   )

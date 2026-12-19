@@ -25,6 +25,7 @@ export const api = {
   deleteProject: (id) => request('DELETE', `/projects/${id}`),
   // Suites
   listSuites: (projectId) => request('GET', `/projects/${projectId}/suites`),
+  getSuite: (id) => request('GET', `/suites/${id}`),
   createSuite: (projectId, body) => request('POST', `/projects/${projectId}/suites`, body),
   deleteSuite: (id) => request('DELETE', `/suites/${id}`),
   // Test cases
