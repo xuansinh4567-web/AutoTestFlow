@@ -58,10 +58,12 @@ public class TestRunExecutor {
         String errorMessage = null;
         int passed = 0;
         WebDriver driver = null;
+        TestStep current = null;
 
         try {
             driver = driverFactory.create();
             for (TestStep step : steps) {
+                current = step;
                 long t0 = System.currentTimeMillis();
                 TestRunLog.TestRunLogBuilder entry = TestRunLog.builder()
                         .testRun(run)
@@ -84,13 +86,18 @@ public class TestRunExecutor {
                     errorMessage = msg;
                     log.info("Run {} failed at {}", runId, msg);
                     break;
+                } catch (RuntimeException e) {
+                    // Lỗi hạ tầng giữa chừng: vẫn ghi lại step đang chạy để UI/báo cáo biết hỏng ở đâu
+                    saveCrashedStep(entry, e, driver, runId, step.getStepOrder(), t0);
+                    throw e;
                 }
             }
         } catch (Exception e) {
             // Lỗi hạ tầng (không mở được Chrome, mất kết nối Selenium Grid...)
             log.error("Run {} errored", runId, e);
             finalStatus = RunStatus.ERROR;
-            errorMessage = e.getClass().getSimpleName() + ": " + firstLine(e.getMessage());
+            String where = current == null ? "" : "Step " + current.getStepOrder() + " " + current.getAction() + ": ";
+            errorMessage = where + e.getClass().getSimpleName() + ": " + firstLine(e.getMessage());
         } finally {
             if (driver != null) {
                 try {
@@ -110,6 +117,18 @@ public class TestRunExecutor {
         runRepository.save(run);
         log.info("Run {} finished with {} ({} / {} steps passed)", runId, finalStatus, passed, steps.size());
         return CompletableFuture.completedFuture(finalStatus);
+    }
+
+    private void saveCrashedStep(TestRunLog.TestRunLogBuilder entry, RuntimeException e, WebDriver driver,
+                                 Long runId, int stepOrder, long t0) {
+        try {
+            logRepository.save(entry.status(StepStatus.FAILED)
+                    .message(truncate(e.getClass().getSimpleName() + ": " + firstLine(e.getMessage()), 2000))
+                    .screenshotPath(screenshotService.capture(driver, runId, stepOrder))
+                    .durationMs(System.currentTimeMillis() - t0).build());
+        } catch (RuntimeException saveError) {
+            log.warn("Could not record crashed step {} of run {}: {}", stepOrder, runId, saveError.getMessage());
+        }
     }
 
     private static String firstLine(String s) {

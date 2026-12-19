@@ -85,6 +85,14 @@ public class StepExecutor {
             throw new StepFailedException("Timed out waiting for " + describe(step), e);
         } catch (NoSuchElementException | StaleElementReferenceException | ElementNotInteractableException e) {
             throw new StepFailedException(firstLine(e.getMessage()), e);
+        // Các lỗi dưới đây do kịch bản test viết sai, không phải hạ tầng hỏng → step FAILED (có screenshot)
+        } catch (InvalidSelectorException e) {
+            throw new StepFailedException("Invalid locator " + describe(step) + ": " + firstLine(e.getMessage()), e);
+        } catch (InvalidElementStateException e) {
+            throw new StepFailedException("Cannot " + step.getAction().name().toLowerCase() + " " + describe(step)
+                    + " (element does not accept this action): " + firstLine(e.getMessage()), e);
+        } catch (InvalidArgumentException e) {
+            throw new StepFailedException("Invalid input for " + step.getAction() + ": " + firstLine(e.getMessage()), e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new StepFailedException("Interrupted", e);

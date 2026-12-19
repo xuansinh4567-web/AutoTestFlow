@@ -80,6 +80,32 @@ class TestRunExecutionIT {
         assertThat(pdf.length).isGreaterThan(10_000); // có font + ảnh nhúng
     }
 
+    /** Lỗi do kịch bản viết sai là FAILED (có log + screenshot), không phải ERROR hạ tầng. */
+    @Test
+    void scriptMistakesFailTheStepWithScreenshot() throws Exception {
+        JsonNode badSelector = runCase("""
+                {"name":"bad selector","steps":[
+                  {"action":"NAVIGATE","inputValue":"%s"},
+                  {"action":"CLICK","locatorType":"CSS","locatorValue":"##bad[","timeoutMs":1000}
+                ]}""".formatted(PAGE));
+        assertFailedAtStep2(badSelector, "Invalid locator CSS=##bad[");
+
+        JsonNode typeIntoButton = runCase("""
+                {"name":"type into button","steps":[
+                  {"action":"NAVIGATE","inputValue":"%s"},
+                  {"action":"TYPE","locatorType":"ID","locatorValue":"btn","inputValue":"x","timeoutMs":1000}
+                ]}""".formatted(PAGE));
+        assertFailedAtStep2(typeIntoButton, "Cannot type ID=btn");
+    }
+
+    private static void assertFailedAtStep2(JsonNode run, String messagePart) {
+        assertThat(run.get("status").asText()).isEqualTo("FAILED");
+        assertThat(run.get("errorMessage").asText()).startsWith("Step 2 ").contains(messagePart);
+        JsonNode failedLog = run.get("logs").get(1);
+        assertThat(failedLog.get("status").asText()).isEqualTo("FAILED");
+        assertThat(failedLog.get("hasScreenshot").asBoolean()).isTrue();
+    }
+
     @Test
     void runWholeSuite() throws Exception {
         long projectId = idOf(post("/api/projects"), "{\"name\":\"Suite-" + System.nanoTime() + "\"}");
