@@ -67,7 +67,8 @@ public class AiStepGenerator {
             }
         }
 
-        if (startUrl != null && (steps.isEmpty() || steps.getFirst().action() != StepAction.NAVIGATE)) {
+        if (startUrl != null && StepValidator.isAllowedUrl(startUrl)
+                && (steps.isEmpty() || steps.getFirst().action() != StepAction.NAVIGATE)) {
             steps.addFirst(new TestStepRequest(StepAction.NAVIGATE, null, null, startUrl, null, null));
             warnings.add("Đã thêm bước NAVIGATE tới Start URL ở đầu.");
         }

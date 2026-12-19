@@ -3,6 +3,7 @@ package com.autotestflow.selenium;
 import com.autotestflow.config.SeleniumProperties;
 import com.autotestflow.entity.TestStep;
 import com.autotestflow.entity.enums.LocatorType;
+import com.autotestflow.service.StepValidator;
 import lombok.RequiredArgsConstructor;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -22,7 +23,11 @@ public class StepExecutor {
         try {
             return switch (step.getAction()) {
                 case NAVIGATE -> {
-                    driver.get(step.getInputValue());
+                    // Chặn lại cả lúc chạy: step lưu từ trước khi có validate vẫn có thể là file://
+                    if (!StepValidator.isAllowedUrl(step.getInputValue())) {
+                        throw new StepFailedException("URL not allowed (only http, https, data): " + step.getInputValue());
+                    }
+                    driver.get(step.getInputValue().strip());
                     yield "Opened " + driver.getCurrentUrl();
                 }
                 case CLICK -> {
