@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, isActive } from '../api/client.js'
 import StepEditor, { emptyStep, toPayload } from '../components/StepEditor.jsx'
 import RunsTable from '../components/RunsTable.jsx'
@@ -24,11 +24,17 @@ export default function TestCasePage() {
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [saving, setSaving] = useState(false)
+  // Case có sẵn: chỉ hiện form sau khi tải xong, để không bấm Lưu đè lên case bằng form rỗng
+  const [loaded, setLoaded] = useState(isNew)
+  const [loadError, setLoadError] = useState(null)
 
   useEffect(() => {
     if (isNew) return
+    setLoaded(false)
+    setLoadError(null)
     api.getCase(caseId)
       .then((c) => {
+        setLoaded(true)
         setForm({ name: c.name, description: c.description ?? '', startUrl: c.startUrl ?? '' })
         setSteps(c.steps.map((s) => ({
           ...emptyStep(), ...s,
@@ -39,7 +45,7 @@ export default function TestCasePage() {
           timeoutMs: s.timeoutMs ?? '',
         })))
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setLoadError(e.message))
   }, [caseId])
 
   // Lịch sử run: poll khi còn run PENDING/RUNNING
@@ -107,6 +113,15 @@ export default function TestCasePage() {
     } catch (e) {
       setError(e.message)
     }
+  }
+
+  if (loadError || !loaded) {
+    return (
+      <div className="space-y-4">
+        <Link to="/projects" className="text-sm text-slate-500 hover:underline">← Projects</Link>
+        {loadError ? <ErrorBox error={loadError} /> : <p className="text-sm text-slate-500">Đang tải test case...</p>}
+      </div>
+    )
   }
 
   return (
