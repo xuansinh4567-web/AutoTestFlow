@@ -44,7 +44,8 @@ export default function ProjectsPage() {
       <form onSubmit={submit} className="card grid gap-3 md:grid-cols-[1fr_1fr_2fr_auto]">
         <input className="input" placeholder="Tên project *" value={form.name} required
           onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <input className="input" placeholder="Base URL" value={form.baseUrl}
+        <input className="input" placeholder="Base URL, vd. https://shop.vn" value={form.baseUrl}
+          title="Step NAVIGATE có thể dùng /đường-dẫn, sẽ được nối sau Base URL"
           onChange={(e) => setForm({ ...form, baseUrl: e.target.value })} />
         <input className="input" placeholder="Mô tả" value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })} />

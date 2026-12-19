@@ -5,6 +5,7 @@ import com.autotestflow.dto.request.TestStepRequest;
 import com.autotestflow.dto.response.TestCaseResponse;
 import com.autotestflow.entity.TestCase;
 import com.autotestflow.entity.TestStep;
+import com.autotestflow.entity.TestSuite;
 import com.autotestflow.exception.ResourceNotFoundException;
 import com.autotestflow.repository.TestCaseRepository;
 import lombok.RequiredArgsConstructor;
@@ -35,13 +36,14 @@ public class TestCaseService {
 
     @Transactional
     public TestCaseResponse create(Long suiteId, TestCaseRequest req) {
+        TestSuite suite = suiteService.getEntity(suiteId);
         TestCase tc = TestCase.builder()
-                .suite(suiteService.getEntity(suiteId))
+                .suite(suite)
                 .name(req.name().trim())
                 .description(req.description())
                 .startUrl(req.startUrl())
                 .build();
-        tc.replaceSteps(toSteps(req.steps()));
+        tc.replaceSteps(toSteps(req.steps(), suite.getProject().getBaseUrl()));
         return DtoMapper.toResponse(caseRepository.save(tc), true);
     }
 
@@ -52,7 +54,7 @@ public class TestCaseService {
         tc.setName(req.name().trim());
         tc.setDescription(req.description());
         tc.setStartUrl(req.startUrl());
-        tc.replaceSteps(toSteps(req.steps()));
+        tc.replaceSteps(toSteps(req.steps(), tc.getSuite().getProject().getBaseUrl()));
         caseRepository.flush();
         return DtoMapper.toResponse(tc, true);
     }
@@ -69,10 +71,10 @@ public class TestCaseService {
                 .orElseThrow(() -> new ResourceNotFoundException("TestCase", id));
     }
 
-    private List<TestStep> toSteps(List<TestStepRequest> reqs) {
+    private List<TestStep> toSteps(List<TestStepRequest> reqs, String baseUrl) {
         if (reqs == null) return List.of();
         for (int i = 0; i < reqs.size(); i++) {
-            stepValidator.validate(i + 1, reqs.get(i));
+            stepValidator.validate(i + 1, reqs.get(i), baseUrl);
         }
         return reqs.stream().map(DtoMapper::toEntity).toList();
     }

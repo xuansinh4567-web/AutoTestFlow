@@ -47,6 +47,7 @@ public class TestRunExecutor {
 
         Long caseId = run.getTestCase().getId();
         List<TestStep> steps = stepRepository.findByTestCaseIdOrderByStepOrderAsc(caseId);
+        String baseUrl = runRepository.findProjectBaseUrl(runId);
         LocalDateTime start = LocalDateTime.now();
         run.setStatus(RunStatus.RUNNING);
         run.setStartedAt(start);
@@ -70,7 +71,7 @@ public class TestRunExecutor {
                         .stepOrder(step.getStepOrder())
                         .action(step.getAction());
                 try {
-                    String message = stepExecutor.execute(driver, step);
+                    String message = stepExecutor.execute(driver, step, baseUrl);
                     if (step.getAction() == StepAction.SCREENSHOT) {
                         entry.screenshotPath(screenshotService.capture(driver, runId, step.getStepOrder()));
                     }

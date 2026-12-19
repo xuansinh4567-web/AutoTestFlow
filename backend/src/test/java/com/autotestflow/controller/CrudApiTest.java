@@ -100,6 +100,37 @@ class CrudApiTest {
     }
 
     @Test
+    void relativeNavigateUrlNeedsProjectBaseUrl() throws Exception {
+        long withBase = createAndGetId("/api/projects", """
+                {"name":"Relative with base","baseUrl":"https://the-internet.herokuapp.com/"}""");
+        long withoutBase = createAndGetId("/api/projects", """
+                {"name":"Relative without base"}""");
+        String relativeCase = """
+                {"name":"Login","steps":[{"action":"NAVIGATE","inputValue":"/login"}]}""";
+
+        long suiteOk = createAndGetId("/api/projects/" + withBase + "/suites", "{\"name\":\"S\"}");
+        long caseId = createAndGetId("/api/suites/" + suiteOk + "/cases", relativeCase);
+        mvc.perform(get("/api/cases/" + caseId))
+                .andExpect(jsonPath("$.steps[0].inputValue").value("/login")); // lưu nguyên, nối Base URL lúc chạy
+
+        long suiteNoBase = createAndGetId("/api/projects/" + withoutBase + "/suites", "{\"name\":\"S\"}");
+        mvc.perform(post("/api/suites/" + suiteNoBase + "/cases").contentType(MediaType.APPLICATION_JSON).content(relativeCase))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Step 1 (NAVIGATE): relative URL needs the project's Base URL (http:// or https://)"));
+    }
+
+    @Test
+    void baseUrlMustBeAWebUrl() throws Exception {
+        mvc.perform(post("/api/projects").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name":"Bad base","baseUrl":"shop.vn"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.baseUrl").value("must start with http:// or https://"));
+        createAndGetId("/api/projects", """
+                {"name":"Empty base","baseUrl":""}""");
+    }
+
+    @Test
     void blankNameFailsValidation() throws Exception {
         mvc.perform(post("/api/projects").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\"}"))
                 .andExpect(status().isBadRequest())

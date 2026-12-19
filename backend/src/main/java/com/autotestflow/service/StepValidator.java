@@ -15,16 +15,48 @@ public class StepValidator {
      * javascript:, chrome:// ... — data: được giữ cho trang demo offline, nó không truy cập được file.
      */
     private static final Pattern ALLOWED_URL = Pattern.compile("^(https?://\\S+|data:.+)$", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern HTTP_URL = Pattern.compile("^https?://\\S+$", Pattern.CASE_INSENSITIVE);
 
     public static boolean isAllowedUrl(String url) {
         return url != null && ALLOWED_URL.matcher(url.strip()).matches();
     }
 
+    /** URL bắt đầu bằng "/" là đường dẫn tương đối, được nối sau Base URL của project. */
+    public static boolean isRelativeUrl(String url) {
+        return url != null && url.strip().startsWith("/");
+    }
+
+    /**
+     * URL thật sẽ mở: "/login" với Base URL "https://shop.vn/" → "https://shop.vn/login".
+     * Nối chuỗi (không dùng URI.resolve) để Base URL có path như "https://shop.vn/app" vẫn giữ "/app".
+     * Base URL trống hoặc không phải http(s) thì trả nguyên "/login" → isAllowedUrl từ chối.
+     */
+    public static String resolveUrl(String url, String baseUrl) {
+        if (url == null) return null;
+        String u = url.strip();
+        if (isRelativeUrl(u) && baseUrl != null && HTTP_URL.matcher(baseUrl.strip()).matches()) {
+            return baseUrl.strip().replaceAll("/+$", "") + u;
+        }
+        return u;
+    }
+
+    /** Validate khi không biết project (vd. step do AI sinh): URL tương đối bị từ chối. */
     public void validate(int order, TestStepRequest s) {
+        validate(order, s, null);
+    }
+
+    public void validate(int order, TestStepRequest s, String baseUrl) {
         switch (s.action()) {
             case NAVIGATE -> {
                 require(order, s, isBlank(s.inputValue()), "inputValue (URL) is required");
-                require(order, s, !isAllowedUrl(s.inputValue()), "URL must start with http://, https:// or data:");
+                if (isRelativeUrl(s.inputValue())) {
+                    require(order, s, baseUrl == null || !HTTP_URL.matcher(baseUrl.strip()).matches(),
+                            "relative URL needs the project's Base URL (http:// or https://)");
+                    require(order, s, !isAllowedUrl(resolveUrl(s.inputValue(), baseUrl)), "URL must not contain spaces");
+                } else {
+                    require(order, s, !isAllowedUrl(s.inputValue()),
+                            "URL must start with http://, https:// or data:, or be a path like /login (relative to the project's Base URL)");
+                }
             }
             case CLICK, CLEAR, ASSERT_VISIBLE -> requireLocator(order, s);
             case TYPE -> {

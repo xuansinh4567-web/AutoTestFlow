@@ -10,6 +10,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -124,11 +128,46 @@ class TestRunExecutionIT {
         }
     }
 
+    /** Step "/login" mở dưới Base URL của project — server HTTP thật trên máy, không cần mạng ngoài. */
+    @Test
+    void relativeUrlOpensUnderProjectBaseUrl() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/app/login", exchange -> {
+            byte[] body = "<html><head><title>Shop Login</title></head><body>ok</body></html>"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "text/html; charset=utf-8");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/app/";
+            long projectId = idOf(post("/api/projects"),
+                    "{\"name\":\"Base-" + System.nanoTime() + "\",\"baseUrl\":\"" + base + "\"}");
+            long suiteId = idOf(post("/api/projects/" + projectId + "/suites"), "{\"name\":\"S\"}");
+            long caseId = idOf(post("/api/suites/" + suiteId + "/cases"), """
+                    {"name":"relative","steps":[
+                      {"action":"NAVIGATE","inputValue":"/login"},
+                      {"action":"ASSERT_TITLE","expectedValue":"Shop Login"}
+                    ]}""");
+
+            JsonNode run = runExisting(caseId);
+            assertThat(run.get("status").asText()).isEqualTo("PASSED");
+            assertThat(run.get("logs").get(0).get("message").asText()).isEqualTo("Opened " + base + "login");
+        } finally {
+            server.stop(0);
+        }
+    }
+
     private JsonNode runCase(String caseJson) throws Exception {
         long projectId = idOf(post("/api/projects"), "{\"name\":\"IT-" + System.nanoTime() + "\"}");
         long suiteId = idOf(post("/api/projects/" + projectId + "/suites"), "{\"name\":\"S\"}");
-        long caseId = idOf(post("/api/suites/" + suiteId + "/cases"), caseJson);
+        return runExisting(idOf(post("/api/suites/" + suiteId + "/cases"), caseJson));
+    }
 
+    private JsonNode runExisting(long caseId) throws Exception {
         String created = mvc.perform(post("/api/cases/" + caseId + "/runs"))
                 .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString();

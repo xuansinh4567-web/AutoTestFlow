@@ -19,15 +19,20 @@ public class StepExecutor {
 
     private final SeleniumProperties props;
 
-    public String execute(WebDriver driver, TestStep step) {
+    /** @param baseUrl Base URL của project, dùng cho NAVIGATE tới đường dẫn tương đối như "/login" (có thể null). */
+    public String execute(WebDriver driver, TestStep step, String baseUrl) {
         try {
             return switch (step.getAction()) {
                 case NAVIGATE -> {
-                    // Chặn lại cả lúc chạy: step lưu từ trước khi có validate vẫn có thể là file://
-                    if (!StepValidator.isAllowedUrl(step.getInputValue())) {
-                        throw new StepFailedException("URL not allowed (only http, https, data): " + step.getInputValue());
+                    String url = StepValidator.resolveUrl(step.getInputValue(), baseUrl);
+                    // Chặn lại cả lúc chạy: step lưu từ trước khi có validate vẫn có thể là file://,
+                    // và Base URL của project có thể đã bị xóa sau khi lưu step tương đối
+                    if (!StepValidator.isAllowedUrl(url)) {
+                        throw new StepFailedException(StepValidator.isRelativeUrl(url)
+                                ? "Relative URL '" + url + "' needs the project's Base URL (http:// or https://)"
+                                : "URL not allowed (only http, https, data): " + url);
                     }
-                    driver.get(step.getInputValue().strip());
+                    driver.get(url);
                     yield "Opened " + driver.getCurrentUrl();
                 }
                 case CLICK -> {

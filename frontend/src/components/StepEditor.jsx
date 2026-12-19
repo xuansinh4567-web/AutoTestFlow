@@ -5,7 +5,7 @@ export const LOCATORS = ['CSS', 'XPATH', 'ID', 'NAME', 'LINK_TEXT']
 // timeout: action có chờ phần tử/điều kiện → cho đặt thời gian chờ riêng (để trống = mặc định của server).
 const OPTIONAL_TIMEOUT = 'Timeout (ms)'
 const FIELDS = {
-  NAVIGATE: { input: 'URL' },
+  NAVIGATE: { input: 'URL đầy đủ, hoặc /đường-dẫn nối sau Base URL của project (vd. /login)' },
   CLICK: { locator: true, timeout: OPTIONAL_TIMEOUT },
   TYPE: { locator: true, input: 'Giá trị nhập', timeout: OPTIONAL_TIMEOUT },
   CLEAR: { locator: true, timeout: OPTIONAL_TIMEOUT },

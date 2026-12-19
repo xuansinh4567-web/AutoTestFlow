@@ -32,6 +32,10 @@ public interface TestRunRepository extends JpaRepository<TestRun, Long> {
 
     boolean existsByTestCaseSuiteProjectIdAndStatusIn(Long projectId, Collection<RunStatus> statuses);
 
+    /** Base URL của project chứa run — executor chạy ngoài transaction nên không đi qua quan hệ lazy được. */
+    @Query("select r.testCase.suite.project.baseUrl from TestRun r where r.id = :id")
+    String findProjectBaseUrl(@Param("id") Long runId);
+
     @Query("select r.id from TestRun r where r.testCase.id = :id")
     List<Long> findIdsByCaseId(@Param("id") Long caseId);
 
