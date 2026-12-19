@@ -1,0 +1,71 @@
+# AutoTestFlow - toàn bộ stack
+#   docker compose up -d --build   →   http://localhost:3000
+name: autotestflow
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: autotestflow
+      MYSQL_USER: ${DB_USERNAME:-autotestflow}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-autotestflow}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      TZ: Asia/Ho_Chi_Minh
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "3307:3306"   # 3307 để không đụng MySQL cài sẵn trên máy
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  selenium:
+    image: selenium/standalone-chrome:latest
+    shm_size: 2gb   # Chrome cần /dev/shm lớn, thiếu sẽ crash tab
+    environment:
+      SE_NODE_MAX_SESSIONS: ${EXECUTOR_POOL_SIZE:-2}
+      SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+      SE_NODE_SESSION_TIMEOUT: 120
+    ports:
+      - "4444:4444"   # Grid UI: http://localhost:4444
+      - "7900:7900"   # noVNC xem Chrome chạy trực tiếp: http://localhost:7900 (mật khẩu: secret)
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:4444/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+      selenium:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_URL: jdbc:mysql://mysql:3306/autotestflow?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+      DB_USERNAME: ${DB_USERNAME:-autotestflow}
+      DB_PASSWORD: ${DB_PASSWORD:-autotestflow}
+      SELENIUM_REMOTE_URL: http://selenium:4444
+      EXECUTOR_POOL_SIZE: ${EXECUTOR_POOL_SIZE:-2}
+      CORS_ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - screenshots:/app/data/screenshots
+    ports:
+      - "${BACKEND_PORT:-8081}:8080"   # 8081 để chạy song song được với backend local (8080)
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+volumes:
+  mysql-data:
+  screenshots:
