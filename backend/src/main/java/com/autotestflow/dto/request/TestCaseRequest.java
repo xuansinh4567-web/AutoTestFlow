@@ -11,5 +11,5 @@ public record TestCaseRequest(
         @NotBlank @Size(max = 200) String name,
         @Size(max = 1000) String description,
         @Size(max = 500) String startUrl,
-        @Valid List<@NotNull TestStepRequest> steps
+        @Valid @Size(max = 200) List<@NotNull TestStepRequest> steps
 ) {}

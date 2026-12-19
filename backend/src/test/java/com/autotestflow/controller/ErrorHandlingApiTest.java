@@ -57,6 +57,16 @@ class ErrorHandlingApiTest {
     }
 
     @Test
+    void moreThan200StepsIs400() throws Exception {
+        String step = "{\"action\":\"WAIT\",\"timeoutMs\":1}";
+        String steps = String.join(",", java.util.Collections.nCopies(201, step));
+        mvc.perform(post("/api/suites/1/cases").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"x\",\"steps\":[" + steps + "]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.steps", containsString("200")));
+    }
+
+    @Test
     void unknownActionNamesTheFieldAndAllowedValues() throws Exception {
         mvc.perform(post("/api/suites/1/cases").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"x\",\"steps\":[{\"action\":\"FOO\"}]}"))
