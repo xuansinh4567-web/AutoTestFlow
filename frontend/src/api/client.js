@@ -43,6 +43,9 @@ export const api = {
   // Reports
   reportHtmlUrl: (runId) => `${BASE}/runs/${runId}/report.html`,
   reportPdfUrl: (runId) => `${BASE}/runs/${runId}/report.pdf`,
+  // AI
+  aiStatus: () => request('GET', '/ai/status'),
+  generateSteps: (body) => request('POST', '/ai/generate-steps', body),
   // Stats
   stats: () => request('GET', '/stats'),
   dailyStats: (days = 14) => request('GET', `/stats/daily?days=${days}`),

@@ -4,6 +4,7 @@ import { api, isActive } from '../api/client.js'
 import StepEditor, { emptyStep, toPayload } from '../components/StepEditor.jsx'
 import RunsTable from '../components/RunsTable.jsx'
 import ErrorBox from '../components/ErrorBox.jsx'
+import AiGeneratePanel from '../components/AiGeneratePanel.jsx'
 
 const SAMPLE_STEPS = [
   { ...emptyStep(), action: 'NAVIGATE', inputValue: 'https://the-internet.herokuapp.com/login' },
@@ -81,6 +82,23 @@ export default function TestCasePage() {
     }
   }
 
+  // Chuyển step AI (field null) sang dạng form của StepEditor
+  const applyAi = (result, mode) => {
+    const generated = result.steps.map((s) => ({
+      ...emptyStep(),
+      action: s.action,
+      locatorType: s.locatorType ?? 'CSS',
+      locatorValue: s.locatorValue ?? '',
+      inputValue: s.inputValue ?? '',
+      expectedValue: s.expectedValue ?? '',
+      timeoutMs: s.timeoutMs ?? '',
+    }))
+    const isBlank = steps.length === 1 && !steps[0].inputValue && !steps[0].locatorValue && !steps[0].expectedValue
+    setSteps(mode === 'append' && !isBlank ? [...steps, ...generated] : generated)
+    if (!form.name.trim() && result.suggestedName) setForm({ ...form, name: result.suggestedName })
+    setNotice('Đã áp dụng steps do AI sinh — kiểm tra lại rồi bấm Lưu.')
+  }
+
   const run = async () => {
     if (!(await save())) return
     try {
@@ -119,6 +137,8 @@ export default function TestCasePage() {
             onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </label>
       </div>
+
+      <AiGeneratePanel startUrl={form.startUrl} onApply={applyAi} />
 
       <div className="card">
         <h2 className="mb-3 font-semibold">Steps</h2>
