@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, fmtDate, fmtMs, isActive } from '../api/client.js'
 import StatusBadge from '../components/StatusBadge.jsx'
 import ErrorBox from '../components/ErrorBox.jsx'
+import Modal from '../components/Modal.jsx'
 
 export default function RunDetailPage() {
   const { runId } = useParams()
@@ -112,9 +113,11 @@ export default function RunDetailPage() {
                 <td className="td whitespace-nowrap">{fmtMs(l.durationMs)}</td>
                 <td className="td">
                   {l.hasScreenshot && (
-                    <button onClick={() => setPreview(api.screenshotUrl(run.id, l.id))}>
-                      <img src={api.screenshotUrl(run.id, l.id)} alt={`step ${l.stepOrder}`}
-                        className="h-12 rounded border border-slate-200" />
+                    <button aria-label={`Phóng to ảnh step ${l.stepOrder}`} onClick={() => setPreview({
+                      url: api.screenshotUrl(run.id, l.id),
+                      label: `Ảnh chụp step ${l.stepOrder} (${l.action})`,
+                    })}>
+                      <img src={api.screenshotUrl(run.id, l.id)} alt="" className="h-12 rounded border border-slate-200" />
                     </button>
                   )}
                 </td>
@@ -132,9 +135,14 @@ export default function RunDetailPage() {
       </div>
 
       {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" onClick={() => setPreview(null)}>
-          <img src={preview} alt="screenshot" className="max-h-full max-w-full rounded shadow-2xl" />
-        </div>
+        <Modal label={preview.label} onClose={() => setPreview(null)} className="relative">
+          <img src={preview.url} alt={preview.label}
+            className="max-h-[calc(100vh-3rem)] max-w-[calc(100vw-3rem)] rounded shadow-2xl" />
+          <button data-autofocus onClick={() => setPreview(null)} aria-label="Đóng ảnh" title="Đóng (Esc)"
+            className="absolute -top-3 -right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-slate-700 shadow-lg hover:bg-slate-100">
+            ✕
+          </button>
+        </Modal>
       )}
     </div>
   )
