@@ -1,7 +1,6 @@
 package com.autotestflow.selenium;
 
 import com.autotestflow.config.SeleniumProperties;
-import com.autotestflow.config.WindowsSocketFix;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.Dimension;
@@ -24,10 +23,6 @@ import java.time.Duration;
 @Component
 @RequiredArgsConstructor
 public class WebDriverFactory {
-
-    static {
-        WindowsSocketFix.apply(); // cũng cần khi chạy test (không đi qua main)
-    }
 
     private final SeleniumProperties props;
 

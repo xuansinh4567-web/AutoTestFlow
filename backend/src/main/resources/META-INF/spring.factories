@@ -1,0 +1,2 @@
+# Chạy trước khi tạo bất kỳ bean nào (cả khi chạy app lẫn test)
+org.springframework.boot.env.EnvironmentPostProcessor=com.autotestflow.config.WindowsSocketFix
