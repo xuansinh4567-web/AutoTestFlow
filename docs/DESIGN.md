@@ -100,6 +100,8 @@ Base: `http://localhost:8080/api`
 | POST | `/suites/{id}/runs` | Chạy mọi test case (có steps) trong suite → **202** + danh sách run |
 | GET | `/runs/{id}/report.html` | Báo cáo HTML tự chứa (ảnh base64) |
 | GET | `/runs/{id}/report.pdf` | Báo cáo PDF (A4) |
+| GET | `/ai/status` | AI đã bật chưa + model đang dùng |
+| POST | `/ai/generate-steps` | `{description, startUrl?, inspectPage?}` → bản nháp `{suggestedName, steps, warnings, model, pageInspected}` (không lưu DB) |
 | GET | `/stats` | Tổng quan: số run theo trạng thái, pass rate, `avgDurationMs` |
 | GET | `/stats/daily?days=14` | Số PASSED/FAILED/ERROR theo ngày (ngày trống = 0) |
 | GET | `/stats/top-failing?limit=5` | Test case có nhiều run FAILED/ERROR nhất |
@@ -151,7 +153,19 @@ GET /api/runs/12
 | `SELENIUM_REMOTE_URL` | (trống = Chrome local) | vd. `http://selenium:4444` → dùng `RemoteWebDriver` |
 | `EXECUTOR_POOL_SIZE` | 2 | Số run chạy song song; compose đặt Selenium `SE_NODE_MAX_SESSIONS` bằng giá trị này |
 | `SCREENSHOT_DIR` | `./data/screenshots` | Nơi lưu ảnh (Docker: volume `screenshots`) |
+| `GEMINI_API_KEY` | (trống = tắt AI) | Key Gemini API, chỉ đọc từ môi trường |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model Gemini dùng để sinh steps |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Origin FE được gọi API trực tiếp |
+
+## 4c. Luồng AI sinh steps (Phase 4)
+
+```
+FE mô tả + startUrl ─▶ AiStepGenerator
+                        ├─▶ PageInspector (jsoup): HTML → danh sách input/button/link + locator gợi ý
+                        ├─▶ GeminiClient: system prompt + mô tả + danh sách phần tử, responseJsonSchema
+                        └─▶ chuẩn hóa + StepValidator → step sai bị loại kèm cảnh báo
+FE ◀─ bản nháp (không lưu) ─ người dùng duyệt → Thay thế / Thêm vào cuối → Lưu
+```
 
 ## 5. Lộ trình 4 phase
 
