@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, fmtDate, fmtMs, isActive } from '../api/client.js'
 import StatusBadge from '../components/StatusBadge.jsx'
 import ErrorBox from '../components/ErrorBox.jsx'
 
 export default function RunDetailPage() {
   const { runId } = useParams()
+  const navigate = useNavigate()
   const [run, setRun] = useState(null)
   const [error, setError] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [rerunning, setRerunning] = useState(false)
 
   // Poll mỗi 2s cho tới khi run kết thúc
   useEffect(() => {
     let alive = true
     let timer
+    // Chạy lại → cùng trang, runId mới: không hiện tạm dữ liệu của run cũ
+    setRun(null)
+    setPreview(null)
     const load = () =>
       api.getRun(runId).then((r) => {
         if (!alive) return
@@ -32,6 +37,18 @@ export default function RunDetailPage() {
 
   const pct = run.totalSteps ? Math.round((run.logs.length / run.totalSteps) * 100) : 0
 
+  const rerun = async () => {
+    setRerunning(true)
+    try {
+      const next = await api.triggerRun(run.testCaseId)
+      navigate(`/runs/${next.id}`)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setRerunning(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -43,9 +60,13 @@ export default function RunDetailPage() {
           </div>
         </div>
         {!isActive(run.status) && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/cases/${run.testCaseId}`} className="btn-secondary">Sửa test</Link>
+            <button className="btn-primary" onClick={rerun} disabled={rerunning}>
+              {rerunning ? 'Đang xếp hàng...' : '▶ Chạy lại'}
+            </button>
             <a className="btn-secondary" href={api.reportHtmlUrl(run.id)} target="_blank" rel="noreferrer">Báo cáo HTML</a>
-            <a className="btn-primary" href={api.reportPdfUrl(run.id)} download>Tải PDF</a>
+            <a className="btn-secondary" href={api.reportPdfUrl(run.id)} download>Tải PDF</a>
           </div>
         )}
       </div>
