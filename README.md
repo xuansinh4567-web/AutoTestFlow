@@ -20,8 +20,11 @@ Selenium WebDriver (headless Chrome), xem log từng bước và screenshot tạ
 
 - CRUD Project → Test Suite → Test Case → Test Steps
 - Step actions: `NAVIGATE`, `CLICK`, `TYPE`, `CLEAR`, `ASSERT_TEXT`, `ASSERT_TITLE`, `ASSERT_VISIBLE`, `ASSERT_URL`, `WAIT`, `SCREENSHOT`
+- `NAVIGATE` nhận URL đầy đủ hoặc đường dẫn tương đối như `/login`, được nối sau **Base URL** của project lúc chạy
+  (đổi Base URL staging → production là mọi step tương đối đi theo)
 - Chạy test async (API trả `202` ngay), trạng thái `PENDING → RUNNING → PASSED/FAILED/ERROR`
-- Log từng bước + screenshot tự động tại bước lỗi
+- Log từng bước + screenshot tự động tại bước lỗi; nút **Chạy lại** / **Sửa test** ngay trên trang kết quả
+- Cảnh báo khi rời trang test case còn thay đổi chưa lưu
 - Dashboard thống kê Pass/Fail
 
 ## Tính năng (Phase 2 – Report & Dashboard)
@@ -107,7 +110,8 @@ của một test runner). Tính năng AI đọc trang Start URL rồi gửi danh
 Internet.
 
 Những gì đã chặn sẵn:
-- Step `NAVIGATE` chỉ nhận `http://`, `https://` và `data:`: không mở được `file://` để đọc file trên máy chạy Chrome
+- Step `NAVIGATE` chỉ nhận `http://`, `https://`, `data:` hoặc `/đường-dẫn` (nối sau Base URL, vốn bắt buộc là
+  http/https): không mở được `file://` để đọc file trên máy chạy Chrome
 - Tên project/suite/case được escape ở UI, báo cáo HTML và PDF (chống XSS); đường dẫn screenshot không thoát ra
   ngoài thư mục ảnh
 - API key chỉ đọc từ biến môi trường, không lưu trong repo hay database
