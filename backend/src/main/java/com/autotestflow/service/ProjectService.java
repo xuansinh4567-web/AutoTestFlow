@@ -18,6 +18,7 @@ import java.util.List;
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
+    private final RunDeletionGuard runDeletionGuard;
 
     public List<ProjectResponse> findAll() {
         return projectRepository.findAll().stream().map(DtoMapper::toResponse).toList();
@@ -54,7 +55,9 @@ public class ProjectService {
 
     @Transactional
     public void delete(Long id) {
-        projectRepository.delete(getEntity(id));
+        Project entity = getEntity(id);
+        runDeletionGuard.checkProject(id);
+        projectRepository.delete(entity);
     }
 
     Project getEntity(Long id) {

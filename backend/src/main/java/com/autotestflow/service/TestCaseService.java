@@ -21,6 +21,7 @@ public class TestCaseService {
     private final TestCaseRepository caseRepository;
     private final TestSuiteService suiteService;
     private final StepValidator stepValidator;
+    private final RunDeletionGuard runDeletionGuard;
 
     public List<TestCaseResponse> findBySuite(Long suiteId) {
         suiteService.getEntity(suiteId);
@@ -58,7 +59,9 @@ public class TestCaseService {
 
     @Transactional
     public void delete(Long id) {
-        caseRepository.delete(getEntityWithSteps(id));
+        TestCase entity = getEntityWithSteps(id);
+        runDeletionGuard.checkCase(id);
+        caseRepository.delete(entity);
     }
 
     TestCase getEntityWithSteps(Long id) {

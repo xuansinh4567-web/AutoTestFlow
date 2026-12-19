@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +25,12 @@ public interface TestRunRepository extends JpaRepository<TestRun, Long> {
     Optional<TestRun> findWithLogsById(Long id);
 
     long countByStatus(RunStatus status);
+
+    boolean existsByTestCaseIdAndStatusIn(Long caseId, Collection<RunStatus> statuses);
+
+    boolean existsByTestCaseSuiteIdAndStatusIn(Long suiteId, Collection<RunStatus> statuses);
+
+    boolean existsByTestCaseSuiteProjectIdAndStatusIn(Long projectId, Collection<RunStatus> statuses);
 
     @Query("select avg(r.durationMs) from TestRun r where r.status in :statuses")
     Double averageDuration(@Param("statuses") List<RunStatus> statuses);

@@ -114,7 +114,13 @@ public class TestRunExecutor {
         run.setFinishedAt(end);
         run.setDurationMs(Duration.between(start, end).toMillis());
         run.setErrorMessage(truncate(errorMessage, 2000));
-        runRepository.save(run);
+        try {
+            runRepository.save(run);
+        } catch (RuntimeException e) {
+            // Không để lỗi chìm trong CompletableFuture không ai đọc
+            log.warn("Run {} could not be saved (was it deleted while running?): {}", runId, e.getMessage());
+            return CompletableFuture.completedFuture(RunStatus.ERROR);
+        }
         log.info("Run {} finished with {} ({} / {} steps passed)", runId, finalStatus, passed, steps.size());
         return CompletableFuture.completedFuture(finalStatus);
     }

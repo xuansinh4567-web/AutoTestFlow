@@ -19,6 +19,7 @@ public class TestSuiteService {
 
     private final TestSuiteRepository suiteRepository;
     private final ProjectService projectService;
+    private final RunDeletionGuard runDeletionGuard;
 
     public List<TestSuiteResponse> findByProject(Long projectId) {
         projectService.getEntity(projectId);
@@ -51,7 +52,9 @@ public class TestSuiteService {
 
     @Transactional
     public void delete(Long id) {
-        suiteRepository.delete(getEntity(id));
+        TestSuite entity = getEntity(id);
+        runDeletionGuard.checkSuite(id);
+        suiteRepository.delete(entity);
     }
 
     TestSuite getEntity(Long id) {
