@@ -99,6 +99,19 @@ cd backend
 mvn test   # gồm test end-to-end chạy Chrome headless thật
 ```
 
+## Lưu ý bảo mật
+
+AutoTestFlow **không có đăng nhập** và được thiết kế để chạy trên máy cá nhân hoặc trong mạng nội bộ tin cậy.
+Ai truy cập được UI/API đều có thể bắt trình duyệt mở một URL bất kỳ, kể cả URL nội bộ (đây là bản chất
+của một test runner). Tính năng AI đọc trang Start URL rồi gửi danh sách phần tử lên Gemini. Đừng mở cổng ra
+Internet.
+
+Những gì đã chặn sẵn:
+- Step `NAVIGATE` chỉ nhận `http://`, `https://` và `data:`: không mở được `file://` để đọc file trên máy chạy Chrome
+- Tên project/suite/case được escape ở UI, báo cáo HTML và PDF (chống XSS); đường dẫn screenshot không thoát ra
+  ngoài thư mục ảnh
+- API key chỉ đọc từ biến môi trường, không lưu trong repo hay database
+
 ## Tài liệu
 
 - [Thiết kế hệ thống, schema, API, lộ trình](docs/DESIGN.md)
