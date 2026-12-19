@@ -56,7 +56,7 @@ public class ProjectService {
     @Transactional
     public void delete(Long id) {
         Project entity = getEntity(id);
-        runDeletionGuard.checkProject(id);
+        runDeletionGuard.beforeDeleteProject(id);
         projectRepository.delete(entity);
     }
 

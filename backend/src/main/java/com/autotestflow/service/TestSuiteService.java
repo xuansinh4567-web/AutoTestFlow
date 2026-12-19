@@ -53,7 +53,7 @@ public class TestSuiteService {
     @Transactional
     public void delete(Long id) {
         TestSuite entity = getEntity(id);
-        runDeletionGuard.checkSuite(id);
+        runDeletionGuard.beforeDeleteSuite(id);
         suiteRepository.delete(entity);
     }
 

@@ -4,6 +4,7 @@ import com.autotestflow.entity.TestRun;
 import com.autotestflow.entity.enums.RunStatus;
 import com.autotestflow.repository.TestCaseRepository;
 import com.autotestflow.repository.TestRunRepository;
+import com.autotestflow.selenium.ScreenshotService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -28,6 +33,7 @@ class DeletionApiTest {
     @Autowired ObjectMapper mapper;
     @Autowired TestRunRepository runRepository;
     @Autowired TestCaseRepository caseRepository;
+    @Autowired ScreenshotService screenshotService;
 
     record Tree(long projectId, long suiteId, long caseId) {}
 
@@ -67,6 +73,25 @@ class DeletionApiTest {
         runRepository.save(run);
         mvc.perform(delete("/api/projects/" + t.projectId())).andExpect(status().isNoContent());
         mvc.perform(get("/api/runs/" + run.getId())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingRemovesScreenshotFoldersOfItsRuns() throws Exception {
+        for (String scope : new String[]{"case", "suite", "project"}) {
+            Tree t = tree();
+            TestRun run = saveRun(t.caseId(), RunStatus.FAILED);
+            Path shot = screenshotService.resolve(run.getId() + "/step-1.png");
+            Files.createDirectories(shot.getParent());
+            Files.write(shot, new byte[]{1, 2, 3});
+
+            String url = switch (scope) {
+                case "case" -> "/api/cases/" + t.caseId();
+                case "suite" -> "/api/suites/" + t.suiteId();
+                default -> "/api/projects/" + t.projectId();
+            };
+            mvc.perform(delete(url)).andExpect(status().isNoContent());
+            assertThat(shot.getParent()).as("screenshots after deleting the " + scope).doesNotExist();
+        }
     }
 
     @Test

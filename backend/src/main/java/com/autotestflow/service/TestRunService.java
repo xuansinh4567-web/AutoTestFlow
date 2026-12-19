@@ -101,6 +101,6 @@ public class TestRunService {
                 .orElseThrow(() -> new ResourceNotFoundException("TestRun", runId));
         if (!run.getStatus().isFinished()) throw new BadRequestException("Cannot delete a run in progress");
         runRepository.delete(run);
-        screenshotService.deleteRunFolder(runId);
+        screenshotService.deleteRunFoldersAfterCommit(List.of(runId));
     }
 }

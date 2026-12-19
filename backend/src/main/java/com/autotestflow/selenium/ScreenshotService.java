@@ -7,10 +7,14 @@ import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -45,6 +49,22 @@ public class ScreenshotService {
             throw new IllegalArgumentException("Invalid screenshot path");
         }
         return resolved;
+    }
+
+    /** Xóa thư mục ảnh của các run sau khi transaction hiện tại commit (rollback thì giữ nguyên ảnh). */
+    public void deleteRunFoldersAfterCommit(Collection<Long> runIds) {
+        if (runIds.isEmpty()) return;
+        List<Long> ids = List.copyOf(runIds);
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            ids.forEach(this::deleteRunFolder);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                ids.forEach(ScreenshotService.this::deleteRunFolder);
+            }
+        });
     }
 
     public void deleteRunFolder(Long runId) {

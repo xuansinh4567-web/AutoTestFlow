@@ -60,7 +60,7 @@ public class TestCaseService {
     @Transactional
     public void delete(Long id) {
         TestCase entity = getEntityWithSteps(id);
-        runDeletionGuard.checkCase(id);
+        runDeletionGuard.beforeDeleteCase(id);
         caseRepository.delete(entity);
     }
 

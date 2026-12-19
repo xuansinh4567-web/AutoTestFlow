@@ -32,6 +32,15 @@ public interface TestRunRepository extends JpaRepository<TestRun, Long> {
 
     boolean existsByTestCaseSuiteProjectIdAndStatusIn(Long projectId, Collection<RunStatus> statuses);
 
+    @Query("select r.id from TestRun r where r.testCase.id = :id")
+    List<Long> findIdsByCaseId(@Param("id") Long caseId);
+
+    @Query("select r.id from TestRun r where r.testCase.suite.id = :id")
+    List<Long> findIdsBySuiteId(@Param("id") Long suiteId);
+
+    @Query("select r.id from TestRun r where r.testCase.suite.project.id = :id")
+    List<Long> findIdsByProjectId(@Param("id") Long projectId);
+
     @Query("select avg(r.durationMs) from TestRun r where r.status in :statuses")
     Double averageDuration(@Param("statuses") List<RunStatus> statuses);
 
