@@ -76,7 +76,8 @@ AutoTestFlow/
 │       ├── pages/         ProjectsPage, ProjectDetailPage, TestCasePage, RunDetailPage
 │       └── App.jsx, main.jsx
 ├── docs/
-└── docker-compose.yml   (Phase 3)
+├── docker-compose.yml   (MySQL + Selenium + backend + nginx)
+└── .github/workflows/ci.yml
 ```
 
 ## 4. REST API
@@ -140,6 +141,17 @@ GET /api/runs/12
 ```json
 { "status": 404, "error": "Not Found", "message": "TestCase 99 not found", "timestamp": "...", "fieldErrors": null }
 ```
+
+## 4b. Cấu hình qua biến môi trường
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | (trống = H2) | `mysql` để dùng MySQL |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | localhost:3306, root/root | Kết nối MySQL (profile `mysql`) |
+| `SELENIUM_REMOTE_URL` | (trống = Chrome local) | vd. `http://selenium:4444` → dùng `RemoteWebDriver` |
+| `EXECUTOR_POOL_SIZE` | 2 | Số run chạy song song; compose đặt Selenium `SE_NODE_MAX_SESSIONS` bằng giá trị này |
+| `SCREENSHOT_DIR` | `./data/screenshots` | Nơi lưu ảnh (Docker: volume `screenshots`) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Origin FE được gọi API trực tiếp |
 
 ## 5. Lộ trình 4 phase
 

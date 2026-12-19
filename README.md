@@ -1,5 +1,7 @@
 # AutoTestFlow
 
+[![CI](https://github.com/xuansinh4567-web/AutoTestFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/xuansinh4567-web/AutoTestFlow/actions/workflows/ci.yml)
+
 **Web & API Automated Test Runner** — tạo kịch bản kiểm thử cho một URL bất kỳ, chạy bất đồng bộ bằng
 Selenium WebDriver (headless Chrome), xem log từng bước và screenshot tại bước lỗi.
 
@@ -11,6 +13,7 @@ Selenium WebDriver (headless Chrome), xem log từng bước và screenshot tạ
 - **Report:** Thymeleaf (HTML) + openhtmltopdf (PDF, font DejaVu hỗ trợ tiếng Việt)
 - **Async:** `@Async` + `ThreadPoolTaskExecutor`
 - **Frontend:** React + Vite + Tailwind CSS
+- **DevOps:** Docker (multi-stage), Docker Compose, Selenium Grid (`selenium/standalone-chrome`), nginx, GitHub Actions
 
 ## Tính năng (Phase 1 – MVP)
 
@@ -26,7 +29,32 @@ Selenium WebDriver (headless Chrome), xem log từng bước và screenshot tạ
 - Chạy **cả test suite** bằng một request (các run chia nhau thread pool)
 - Dashboard: biểu đồ Pass/Fail/Error theo ngày (7/14/30 ngày), test case hay fail, thời gian chạy trung bình
 
-## Chạy local
+## Chạy bằng Docker (khuyên dùng)
+
+Chỉ cần Docker Desktop — không cần cài Java, Node, MySQL hay Chrome.
+
+```bash
+docker compose up -d --build
+```
+
+| Service | URL | Ghi chú |
+|---|---|---|
+| Ứng dụng | http://localhost:3000 | nginx phục vụ React, proxy `/api` sang backend |
+| Backend API | http://localhost:8081/api | 8081 để không trùng backend chạy local |
+| Selenium Grid | http://localhost:4444 | trạng thái session Chrome |
+| Xem Chrome chạy trực tiếp | http://localhost:7900 | noVNC, mật khẩu `secret` |
+| MySQL | `localhost:3307` | user/password `autotestflow` |
+
+Đổi cổng, mật khẩu, số run chạy song song: copy `.env.example` thành `.env` rồi sửa.
+Dừng: `docker compose down` (thêm `-v` để xóa luôn dữ liệu MySQL và screenshot).
+
+```
+frontend (nginx :3000) ──/api──▶ backend (Spring Boot) ──JDBC──▶ mysql
+                                        │
+                                        └──WebDriver──▶ selenium/standalone-chrome
+```
+
+## Chạy local (không Docker)
 
 Yêu cầu: JDK 21+, Maven 3.9+, Node 20+, Google Chrome.
 
@@ -62,5 +90,5 @@ mvn test   # gồm test end-to-end chạy Chrome headless thật
 
 - [x] Phase 1 — MVP: CRUD + Selenium async runner + log/screenshot
 - [x] Phase 2 — Report HTML/PDF, chạy cả suite, dashboard nâng cao
-- [ ] Phase 3 — Docker Compose (backend + MySQL + selenium/standalone-chrome)
+- [x] Phase 3 — Docker Compose (backend + MySQL + selenium/standalone-chrome + nginx), CI GitHub Actions
 - [ ] Phase 4 — AI (Gemini) sinh test steps từ mô tả tiếng Việt/Anh
